@@ -1,5 +1,5 @@
 /* =====================================================================
-   OdontoClean — script.js  (Vanilla JS ES6)
+   Odontoclean — script.js  (Vanilla JS ES6)
    Feito por Aura Growth
    --------------------------------------------------------------------
    CONFIGURAÇÃO RÁPIDA (ALTERE AQUI):
@@ -91,7 +91,7 @@ if ("IntersectionObserver" in window) {
 }
 
 /* =====================================================================
-   5. CONTADOR ANIMADO (faixa de confiança)
+   5. CONTADOR ANIMADO (não usado hoje, mantido para uso futuro)
 ===================================================================== */
 const counters = document.querySelectorAll("[data-count]");
 const animarContador = (el) => {
@@ -197,7 +197,7 @@ if (yearEl) yearEl.textContent = new Date().getFullYear();
 /* =====================================================================
    11. CARROSSEL (hero + história) — slides automáticos + zoom
    Funciona com qualquer elemento .carousel na página.
-   data-interval define o tempo (ms) entre os slides (padrão mais lento).
+   data-interval define o tempo (ms) entre os slides.
    Clique/toque na imagem abre o zoom (lightbox) e pausa o slide.
 ===================================================================== */
 function initCarousel(root) {
@@ -209,7 +209,6 @@ function initCarousel(root) {
   const total = slides.length;
   if (total === 0) return;
 
-  // Intervalo padrão mais lento (7s). Pode ser ajustado por slide via data-interval no HTML.
   const intervalo = parseInt(root.dataset.interval, 10) || 7000;
   const semMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let index = 0;
@@ -221,7 +220,6 @@ function initCarousel(root) {
     if (next) next.style.display = "none";
   }
 
-  // Botão de pausar/retomar (visível mesmo sem mouse, útil no celular)
   const pauseBtn = document.createElement("button");
   pauseBtn.type = "button";
   pauseBtn.className = "carousel__pause";
@@ -229,7 +227,6 @@ function initCarousel(root) {
   pauseBtn.textContent = "⏸";
   root.appendChild(pauseBtn);
 
-  // Indicadores (bolinhas)
   const dots = total > 1 ? slides.map((_, i) => {
     const b = document.createElement("button");
     b.className = "carousel__dot";
@@ -270,7 +267,6 @@ function initCarousel(root) {
   root.addEventListener("mouseenter", parar);
   root.addEventListener("mouseleave", () => { if (!pausadoManualmente) iniciar(); });
 
-  // Deslizar com o dedo (touch)
   let x0 = null;
   track.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; parar(); }, { passive: true });
   track.addEventListener("touchend", (e) => {
@@ -293,13 +289,13 @@ function initCarousel(root) {
     lightboxImg.src = imgEl.src;
     lightboxImg.alt = imgEl.alt;
     lightbox.classList.add("is-open");
-    parar(); // pausa o autoplay enquanto o zoom está aberto
+    parar();
     document.body.style.overflow = "hidden";
   };
   const fecharZoom = () => {
     lightbox.classList.remove("is-open");
     document.body.style.overflow = "";
-    if (!pausadoManualmente) iniciar(); // retoma o autoplay ao fechar
+    if (!pausadoManualmente) iniciar();
   };
 
   slides.forEach((slide) => {
@@ -316,3 +312,33 @@ function initCarousel(root) {
   iniciar();
 }
 document.querySelectorAll(".carousel").forEach(initCarousel);
+
+/* =====================================================================
+   12. GOOGLE ADS — rastreamento de engajamento (WhatsApp / formulário)
+   --------------------------------------------------------------------
+   A conversão "Visualização de página" (AW-18352151637/T7dkCNvy6dgcENW4_q5E)
+   já é registrada automaticamente pela tag instalada no <head> do
+   index.html, toda vez que alguém abre o site — não precisa de código
+   aqui para essa conversão específica.
+
+   O bloco abaixo apenas registra, no dataLayer, quando alguém clica em
+   um botão de WhatsApp ou envia o formulário. Hoje isso não dispara uma
+   segunda conversão no Google Ads (para não contar duas conversões pela
+   mesma visita). Se no futuro vocês criarem no Google Ads uma conversão
+   específica de "Clique no WhatsApp" ou "Lead enviado", me passem o
+   novo ID/label que eu conecto aqui em uma linha.
+===================================================================== */
+function registrarEngajamento(origem) {
+  if (typeof gtag !== "function") return;
+  gtag('event', 'generate_lead', { source: origem });
+  // Quando houver um label de conversão específico para isto, adicionar:
+  // gtag('event', 'conversion', { send_to: 'AW-18352151637/SEU_LABEL_AQUI' });
+}
+
+document.querySelectorAll('a[href*="wa.me/"]').forEach((a) => {
+  a.addEventListener("click", () => registrarEngajamento("whatsapp"));
+});
+
+if (form) {
+  form.addEventListener("submit", () => registrarEngajamento("formulario"), { capture: true });
+}
