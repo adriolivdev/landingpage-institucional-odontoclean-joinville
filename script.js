@@ -195,9 +195,10 @@ const yearEl = document.getElementById("year");
 if (yearEl) yearEl.textContent = new Date().getFullYear();
 
 /* =====================================================================
-   11. CARROSSEL (hero + história)  — slides automáticos
+   11. CARROSSEL (hero + história) — slides automáticos + zoom
    Funciona com qualquer elemento .carousel na página.
-   data-interval define o tempo (ms) entre os slides.
+   data-interval define o tempo (ms) entre os slides (padrão mais lento).
+   Clique/toque na imagem abre o zoom (lightbox) e pausa o slide.
 ===================================================================== */
 function initCarousel(root) {
   const track = root.querySelector(".carousel__track");
@@ -206,19 +207,30 @@ function initCarousel(root) {
   const next = root.querySelector(".carousel__next");
   const dotsWrap = root.querySelector(".carousel__dots");
   const total = slides.length;
-  if (total <= 1) {
-    if (prev) prev.style.display = "none";
-    if (next) next.style.display = "none";
-    return;
-  }
+  if (total === 0) return;
 
-  const intervalo = parseInt(root.dataset.interval, 10) || 4500;
+  // Intervalo padrão mais lento (7s). Pode ser ajustado por slide via data-interval no HTML.
+  const intervalo = parseInt(root.dataset.interval, 10) || 7000;
   const semMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let index = 0;
   let timer = null;
+  let pausadoManualmente = false;
 
-  // Cria os indicadores (bolinhas)
-  const dots = slides.map((_, i) => {
+  if (total <= 1) {
+    if (prev) prev.style.display = "none";
+    if (next) next.style.display = "none";
+  }
+
+  // Botão de pausar/retomar (visível mesmo sem mouse, útil no celular)
+  const pauseBtn = document.createElement("button");
+  pauseBtn.type = "button";
+  pauseBtn.className = "carousel__pause";
+  pauseBtn.setAttribute("aria-label", "Pausar slide automático");
+  pauseBtn.textContent = "⏸";
+  root.appendChild(pauseBtn);
+
+  // Indicadores (bolinhas)
+  const dots = total > 1 ? slides.map((_, i) => {
     const b = document.createElement("button");
     b.className = "carousel__dot";
     b.type = "button";
@@ -226,7 +238,7 @@ function initCarousel(root) {
     b.addEventListener("click", () => irPara(i, true));
     dotsWrap.appendChild(b);
     return b;
-  });
+  }) : [];
 
   const atualizar = () => {
     track.style.transform = `translateX(-${index * 100}%)`;
@@ -239,14 +251,24 @@ function initCarousel(root) {
   };
   const proximo = () => irPara(index + 1);
 
-  const iniciar = () => { if (!semMovimento) timer = setInterval(proximo, intervalo); };
+  const iniciar = () => {
+    if (semMovimento || pausadoManualmente || total <= 1) return;
+    timer = setInterval(proximo, intervalo);
+  };
   const parar = () => clearInterval(timer);
   const reiniciar = () => { parar(); iniciar(); };
+
+  pauseBtn.addEventListener("click", () => {
+    pausadoManualmente = !pausadoManualmente;
+    pauseBtn.textContent = pausadoManualmente ? "▶" : "⏸";
+    pauseBtn.setAttribute("aria-label", pausadoManualmente ? "Retomar slide automático" : "Pausar slide automático");
+    if (pausadoManualmente) parar(); else iniciar();
+  });
 
   if (prev) prev.addEventListener("click", () => irPara(index - 1, true));
   if (next) next.addEventListener("click", () => irPara(index + 1, true));
   root.addEventListener("mouseenter", parar);
-  root.addEventListener("mouseleave", iniciar);
+  root.addEventListener("mouseleave", () => { if (!pausadoManualmente) iniciar(); });
 
   // Deslizar com o dedo (touch)
   let x0 = null;
@@ -256,7 +278,38 @@ function initCarousel(root) {
     const dx = e.changedTouches[0].clientX - x0;
     if (Math.abs(dx) > 40) irPara(index + (dx < 0 ? 1 : -1), true);
     x0 = null;
-    iniciar();
+    if (!pausadoManualmente) iniciar();
+  });
+
+  // ---- ZOOM (lightbox): clique/toque na imagem amplia e pausa o slide ----
+  const lightbox = document.createElement("div");
+  lightbox.className = "carousel__lightbox";
+  lightbox.innerHTML = `<button type="button" class="carousel__lightbox-close" aria-label="Fechar zoom">×</button><img alt="" />`;
+  document.body.appendChild(lightbox);
+  const lightboxImg = lightbox.querySelector("img");
+  const lightboxClose = lightbox.querySelector(".carousel__lightbox-close");
+
+  const abrirZoom = (imgEl) => {
+    lightboxImg.src = imgEl.src;
+    lightboxImg.alt = imgEl.alt;
+    lightbox.classList.add("is-open");
+    parar(); // pausa o autoplay enquanto o zoom está aberto
+    document.body.style.overflow = "hidden";
+  };
+  const fecharZoom = () => {
+    lightbox.classList.remove("is-open");
+    document.body.style.overflow = "";
+    if (!pausadoManualmente) iniciar(); // retoma o autoplay ao fechar
+  };
+
+  slides.forEach((slide) => {
+    const img = slide.querySelector("img");
+    if (img) img.addEventListener("click", () => abrirZoom(img));
+  });
+  lightboxClose.addEventListener("click", fecharZoom);
+  lightbox.addEventListener("click", (e) => { if (e.target === lightbox) fecharZoom(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && lightbox.classList.contains("is-open")) fecharZoom();
   });
 
   atualizar();
