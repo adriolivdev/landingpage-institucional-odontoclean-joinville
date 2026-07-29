@@ -13,12 +13,13 @@
    8. Seções genéricas
    9. Sobre / Diferenciais / Serviços / Equipe
    10. Depoimentos
-   11. História (timeline)
+   11. História
    12. Mapa / Localização
    13. FAQ / Contato / Rodapé
    14. WhatsApp flutuante / Voltar ao topo
    15. Animações (reveal)
    16. Responsividade
+   17. Componentes adicionais + Carrossel
 ===================================================================== */
 
 /* ---------- 1. VARIÁVEIS (ALTERE AS CORES AQUI) --------------------- */
@@ -236,12 +237,18 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; }
 
 @keyframes floaty{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-9px); } }
 
-/* ---------- 7. FAIXA DE CONFIANÇA ---------------------------------- */
+/* ---------- 7. FAIXA DE CONFIANÇA (2 itens centralizados) --------- */
 .trust{ background:var(--taupe); color:var(--creme); padding:38px 0; }
-.trust__grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:24px; text-align:center; }
+.trust__grid{
+  display:grid;
+  grid-template-columns:repeat(2,auto); /* itens com largura de conteúdo */
+  justify-content:center;               /* centraliza o grupo na seção */
+  gap:64px;                             /* espaço entre os itens */
+  text-align:center;
+}
 .trust__item{ position:relative; }
 .trust__item + .trust__item::before{
-  content:""; position:absolute; left:-12px; top:50%; transform:translateY(-50%);
+  content:""; position:absolute; left:-32px; top:50%; transform:translateY(-50%); /* left = metade do gap */
   width:1px; height:46px; background:rgba(244,240,230,.22);
 }
 .trust__item strong{
@@ -363,7 +370,7 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; }
 }
 .reviews__cta{ text-align:center; margin-top:44px; }
 
-/* ---------- 11. HISTÓRIA (TIMELINE) -------------------------------- */
+/* ---------- 11. HISTÓRIA (TIMELINE, se usar) ---------------------- */
 .timeline{ position:relative; max-width:760px; margin:0 auto; padding-left:20px; }
 .timeline::before{
   content:""; position:absolute; left:0; top:6px; bottom:6px; width:2px;
@@ -539,8 +546,11 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; }
 
   .section{ padding:70px 0; }
   .section__head{ margin-bottom:44px; }
-  .trust__grid{ grid-template-columns:repeat(2,1fr); gap:30px 12px; }
-  .trust__item:nth-child(2n)::before,.trust__item:nth-child(1)::before{ display:none; }
+
+  /* Faixa de confiança centralizada também no mobile */
+  .trust__grid{ grid-template-columns:repeat(2,auto); justify-content:center; gap:40px; }
+  .trust__item + .trust__item::before{ left:-20px; } /* metade do gap mobile */
+
   .feature__grid,.services__grid,.reviews,.team__grid{ grid-template-columns:1fr; }
   .footer__grid{ grid-template-columns:1fr; gap:34px; }
   .footer__bottom .container{ flex-direction:column; text-align:center; }
@@ -554,9 +564,11 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; }
   .contact__form,.map__info{ padding:28px 22px; }
   .wa__btn{ width:56px; height:56px; }
   .wa__btn svg{ width:30px; height:30px; }
+  .trust__grid{ gap:28px; }
+  .trust__item + .trust__item::before{ left:-14px; }
 }
 
-/* ---------- COMPONENTES ADICIONAIS (briefing real) ----------------- */
+/* ---------- 17. COMPONENTES ADICIONAIS ---------------------------- */
 /* Faixa de confiança em texto (sem números fabricados) */
 .trust__item strong{ font-size:1.5rem; letter-spacing:.02em; }
 
@@ -638,6 +650,8 @@ button{ font-family:inherit; cursor:pointer; border:none; background:none; }
 }
 /* object-fit: contain = imagem aparece INTEIRA, nunca é cortada */
 .carousel__slide img{ width:100%; height:100%; object-fit:contain; }
+/* MODO PREENCHER (hero): todas as fotos do MESMO tamanho, preenchendo a moldura */
+.carousel--fill .carousel__slide img{ object-fit:cover; object-position:center; }
 .section--dark .carousel{ border-color:rgba(244,240,230,.92); background:#221c17; }
 .section--dark .carousel__slide{ background:#221c17; }
 .carousel--wide{ max-width:920px; margin:56px auto 0; }
