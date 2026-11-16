@@ -149,6 +149,15 @@ if (form) {
     texto += `*Interesse:* ${assunto}`;
     if (mensagem) texto += `%0A*Mensagem:* ${mensagem}`;
 
+    // O formulário foi validado e está prestes a abrir o WhatsApp.
+    // Não significa que a mensagem foi enviada ou que houve agendamento.
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({
+      event: "whatsapp_form_submit",
+      button_location: "contato",
+      contact_method: "whatsapp"
+    });
+
     note.textContent = "Abrindo o WhatsApp...";
     window.open(`https://wa.me/${CONFIG.whatsapp}?text=${texto}`, "_blank", "noopener");
     form.reset();
@@ -314,31 +323,31 @@ function initCarousel(root) {
 document.querySelectorAll(".carousel").forEach(initCarousel);
 
 /* =====================================================================
-   12. GOOGLE ADS — rastreamento de engajamento (WhatsApp / formulário)
-   --------------------------------------------------------------------
-   A conversão "Visualização de página" (AW-18352151637/T7dkCNvy6dgcENW4_q5E)
-   já é registrada automaticamente pela tag instalada no <head> do
-   index.html, toda vez que alguém abre o site — não precisa de código
-   aqui para essa conversão específica.
+    12. DATALAYER — INTERAÇÕES DA LANDING PAGE
+    Não enviar dados pessoais, sintomas, diagnósticos ou tratamentos.
+    Eventos são sinais de interação, não agendamentos confirmados.
+ ===================================================================== */
+window.dataLayer = window.dataLayer || [];
 
-   O bloco abaixo apenas registra, no dataLayer, quando alguém clica em
-   um botão de WhatsApp ou envia o formulário. Hoje isso não dispara uma
-   segunda conversão no Google Ads (para não contar duas conversões pela
-   mesma visita). Se no futuro vocês criarem no Google Ads uma conversão
-   específica de "Clique no WhatsApp" ou "Lead enviado", me passem o
-   novo ID/label que eu conecto aqui em uma linha.
-===================================================================== */
-function registrarEngajamento(origem) {
-  if (typeof gtag !== "function") return;
-  gtag('event', 'generate_lead', { source: origem });
-  // Quando houver um label de conversão específico para isto, adicionar:
-  // gtag('event', 'conversion', { send_to: 'AW-18352151637/SEU_LABEL_AQUI' });
-}
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[href]");
+  if (!link) return;
 
-document.querySelectorAll('a[href*="wa.me/"]').forEach((a) => {
-  a.addEventListener("click", () => registrarEngajamento("whatsapp"));
+  const href = link.getAttribute("href") || "";
+  const section = link.closest("section[id]")?.id ||
+    (link.closest("header") ? "header" :
+      link.closest("footer") ? "footer" :
+      link.closest("#whatsappFloat") ? "floating" : "other");
+
+  if (/https?:\/\/(?:wa\.me|api\.whatsapp\.com)\//i.test(href)) {
+    window.dataLayer.push({
+      event: "click_whatsapp",
+      button_location: section,
+      contact_method: "whatsapp"
+    });
+  } else if (link.closest("#localizacao") && /(?:maps\.app\.goo\.gl|maps\.google\.com|google\.com\/maps)/i.test(href)) {
+    window.dataLayer.push({ event: "click_directions", button_location: section });
+  } else if (/instagram\.com/i.test(href)) {
+    window.dataLayer.push({ event: "click_instagram", button_location: section });
+  }
 });
-
-if (form) {
-  form.addEventListener("submit", () => registrarEngajamento("formulario"), { capture: true });
-}
